@@ -198,6 +198,7 @@
 "Agent Spendbar · Codex live quota · Claude and Cursor monthly budgets · %@" = "Agent Spendbar · Codexのライブクォータ · ClaudeとCursorの月間予算 · %@";
 "Codex live quota unavailable" = "Codexのライブクォータは利用できません";
 "Codex live quota: %@ of %@ used%@" = "Codexのライブクォータ：%@ / %@ 使用%@";
+"Codex %@ quota" = "Codex %@クォータ";
 "Codex %@ quota %@" = "Codex %@ クォータ %@";
 "About Agent Spendbar" = "Agent Spendbarについて";
 "Quit Agent Spendbar" = "Agent Spendbarを終了";
@@ -695,7 +696,8 @@
 "Turned off by CODEBURN_CURSOR_SYNC=0" = "CODEBURN_CURSOR_SYNC=0によりオフになっています";
 "Couldn't save the setting: config.json is invalid or locked" = "設定を保存できませんでした。config.jsonが無効か、ロックされています";
 "Monthly usage" = "月間の使用量";
-"Percent of monthly budget used. A tilde marks estimated or partial data." = "月間予算の使用率です。チルダは推定値または一部のデータを示します。";
+"Quota and budgets" = "クォータと予算";
+"Codex shows live quota. Claude and Cursor show monthly budget use. ~ marks estimates; * marks stale data." = "Codexはライブクォータを表示します。ClaudeとCursorは月間予算の使用量を表示します。~は推定値、*は古いデータを示します。";
 "How often the app refreshes local provider usage. Auto refreshes every 30 seconds while you're plugged in and backs off on battery." = "ローカルのプロバイダー使用量を更新する頻度です。自動では電源接続時に30秒ごとに更新し、バッテリー駆動時は間隔を空けます。";
 "Avg/session" = "平均/セッション";
 "Other models · %1$@ calls · %2$@ tokens" = "その他のモデル · 呼び出し %1$@ 回 · %2$@ トークン";

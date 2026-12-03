@@ -4,11 +4,11 @@ import SwiftUI
 /// Popover root. Assembles all sections matching the HTML design spec.
 struct MenuBarContent: View {
     @Environment(AppStore.self) private var store
-    let monthlyUsageItems: [MenubarBudgetItem]
+    let usageItems: [MenubarIndicatorItem]
     let monthLabel: String
 
-    init(monthlyUsageItems: [MenubarBudgetItem] = [], monthLabel: String = "") {
-        self.monthlyUsageItems = monthlyUsageItems
+    init(usageItems: [MenubarIndicatorItem] = [], monthLabel: String = "") {
+        self.usageItems = usageItems
         self.monthLabel = monthLabel
     }
 
@@ -26,7 +26,7 @@ struct MenuBarContent: View {
             ZStack {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 0) {
-                        MonthlyUsagePopover(items: monthlyUsageItems, monthLabel: monthLabel)
+                        QuotaAndBudgetPopover(items: usageItems, monthLabel: monthLabel)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Divider().opacity(0.5)
                         HeroSection()

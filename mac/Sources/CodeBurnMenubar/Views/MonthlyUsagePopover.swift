@@ -1,13 +1,13 @@
 import SwiftUI
 
-struct MonthlyUsagePopover: View {
-    let items: [MenubarBudgetItem]
+struct QuotaAndBudgetPopover: View {
+    let items: [MenubarIndicatorItem]
     let monthLabel: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(L("Monthly usage"))
+                Text(L("Quota and budgets"))
                     .font(.headline)
                 Text(monthLabel)
                     .font(.caption)
@@ -36,7 +36,7 @@ struct MonthlyUsagePopover: View {
                 }
             }
 
-            Text(L("Percent of monthly budget used. A tilde marks estimated or partial data."))
+            Text(L("Codex shows live quota. Claude and Cursor show monthly budget use. ~ marks estimates; * marks stale data."))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }

@@ -205,6 +205,7 @@
 "Agent Spendbar · Codex live quota · Claude and Cursor monthly budgets · %@" = "Agent Spendbar · Codex live quota · Claude and Cursor monthly budgets · %@";
 "Codex live quota unavailable" = "Codex live quota unavailable";
 "Codex live quota: %@ of %@ used%@" = "Codex live quota: %@ of %@ used%@";
+"Codex %@ quota" = "Codex %@ quota";
 "Codex %@ quota %@" = "Codex %@ quota %@";
 "About Agent Spendbar" = "About Agent Spendbar";
 "Quit Agent Spendbar" = "Quit Agent Spendbar";
@@ -702,7 +703,8 @@
 "Turned off by CODEBURN_CURSOR_SYNC=0" = "Turned off by CODEBURN_CURSOR_SYNC=0";
 "Couldn't save the setting: config.json is invalid or locked" = "Couldn't save the setting: config.json is invalid or locked";
 "Monthly usage" = "Monthly usage";
-"Percent of monthly budget used. A tilde marks estimated or partial data." = "Percent of monthly budget used. A tilde marks estimated or partial data.";
+"Quota and budgets" = "Quota and budgets";
+"Codex shows live quota. Claude and Cursor show monthly budget use. ~ marks estimates; * marks stale data." = "Codex shows live quota. Claude and Cursor show monthly budget use. ~ marks estimates; * marks stale data.";
 "How often the app refreshes local provider usage. Auto refreshes every 30 seconds while you're plugged in and backs off on battery." = "How often the app refreshes local provider usage. Auto refreshes every 30 seconds while you're plugged in and backs off on battery.";
 "Avg/session" = "Avg/session";
 "Other models · %1$@ calls · %2$@ tokens" = "Other models · %1$@ calls · %2$@ tokens";

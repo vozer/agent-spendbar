@@ -198,6 +198,7 @@
 "Agent Spendbar · Codex live quota · Claude and Cursor monthly budgets · %@" = "Agent Spendbar · Codex 即時配額 · Claude 與 Cursor 每月預算 · %@";
 "Codex live quota unavailable" = "Codex 即時配額無法使用";
 "Codex live quota: %@ of %@ used%@" = "Codex 即時配額：已使用 %@ / %@%@";
+"Codex %@ quota" = "Codex %@ 配額";
 "Codex %@ quota %@" = "Codex %@ 配額 %@";
 "About Agent Spendbar" = "關於 Agent Spendbar";
 "Quit Agent Spendbar" = "結束 Agent Spendbar";
@@ -691,7 +692,8 @@
 "Turned off by CODEBURN_CURSOR_SYNC=0" = "已被 CODEBURN_CURSOR_SYNC=0 關閉";
 "Couldn't save the setting: config.json is invalid or locked" = "無法儲存設定：config.json 無效或已被鎖定";
 "Monthly usage" = "每月用量";
-"Percent of monthly budget used. A tilde marks estimated or partial data." = "已用每月預算的百分比。波浪號表示資料為估算或部分資料。";
+"Quota and budgets" = "配額與預算";
+"Codex shows live quota. Claude and Cursor show monthly budget use. ~ marks estimates; * marks stale data." = "Codex 顯示即時配額。Claude 與 Cursor 顯示每月預算用量。~ 表示估算值，* 表示過期資料。";
 "How often the app refreshes local provider usage. Auto refreshes every 30 seconds while you're plugged in and backs off on battery." = "本機供應商用量的重新整理頻率。自動模式會在接上電源時每 30 秒重新整理一次，並在使用電池時降低頻率。";
 "Avg/session" = "每次對話平均";
 "Other models · %1$@ calls · %2$@ tokens" = "其他模型 · 呼叫 %1$@ 次 · %2$@ 個 Token";

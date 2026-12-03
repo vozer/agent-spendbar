@@ -17,9 +17,12 @@ private let popoverWidth: CGFloat = 320
 private let popoverHeight: CGFloat = 300
 private let menubarTitleFontSize: CGFloat = 13
 
-private struct MenubarIndicatorItem {
+struct MenubarIndicatorItem: Equatable, Sendable {
     let id: String
+    let label: String
     let percentage: String
+    let estimated: Bool
+    let stale: Bool
     let accessibilityLabel: String
     let tooltipSummary: String
 }
@@ -1529,7 +1532,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
             guard item.id == "codex" else {
                 return MenubarIndicatorItem(
                     id: item.id,
+                    label: item.label,
                     percentage: item.percentage,
+                    estimated: item.estimated,
+                    stale: item.stale,
                     accessibilityLabel: item.accessibilityLabel,
                     tooltipSummary: "\(item.label) \(item.percentage)"
                 )
@@ -1539,7 +1545,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
                 let unavailable = L("Codex live quota unavailable")
                 return MenubarIndicatorItem(
                     id: item.id,
+                    label: item.label,
                     percentage: "—",
+                    estimated: false,
+                    stale: false,
                     accessibilityLabel: unavailable,
                     tooltipSummary: unavailable
                 )
@@ -1553,9 +1562,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
             )
             let percentage = value + (stale && value != "—" ? "*" : "")
             let staleSuffix = stale ? " · \(L("stale"))" : ""
+            let label = L("Codex %@ quota", window.label)
             return MenubarIndicatorItem(
                 id: item.id,
+                label: label,
                 percentage: percentage,
+                estimated: false,
+                stale: stale,
                 accessibilityLabel: L(
                     "Codex live quota: %@ of %@ used%@",
                     value,
@@ -1607,7 +1620,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
         let monthFormatter = DateFormatter()
         monthFormatter.setLocalizedDateFormatFromTemplate("LLLL yyyy")
         let content = MenuBarContent(
-            monthlyUsageItems: monthlyBudgetItems(),
+            usageItems: menubarIndicatorItems(),
             monthLabel: monthFormatter.string(from: Date())
         )
             .environment(store)
