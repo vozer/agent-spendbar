@@ -335,6 +335,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
     /// speaks for the app that calls it, so the app has to unregister itself before it goes.
     static let remoteCommandKey = "CodeBurnMenubarRemoteCommand"
     static let loginItemRegisteredKey = "codeburn.loginItemRegistered"
+    static let loginItemBundlePathKey = "codeburn.loginItemBundlePath"
 
     private func observeRemoteCommands() {
         remoteCommandObserver = DefaultsKeyObserver(defaults: .standard, key: Self.remoteCommandKey) { [weak self] in
@@ -395,6 +396,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
                 NSLog("CodeBurn: login item unregister failed: \(error.localizedDescription)")
             }
             defaults.removeObject(forKey: Self.loginItemRegisteredKey)
+            defaults.removeObject(forKey: Self.loginItemBundlePathKey)
         }
         if command == .settings {
             openSettings()
@@ -405,18 +407,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
     }
 
     private func registerLoginItemIfNeeded() {
-        let key = Self.loginItemRegisteredKey
-        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        let defaults = UserDefaults.standard
+        let bundlePath = Bundle.main.bundleURL.standardizedFileURL.path
+        // Never persist Gatekeeper's temporary launch path as the login item.
+        guard !bundlePath.contains("/AppTranslocation/") else { return }
+
+        let previouslyRegistered = defaults.bool(forKey: Self.loginItemRegisteredKey)
+        let registeredBundlePath = defaults.string(forKey: Self.loginItemBundlePathKey)
+        let service = SMAppService.mainApp
+        var replacingOldLocation = false
 
         // Registers in-process. The old path told System Events to make the login
         // item, which made macOS ask for Automation access on first launch (#1026).
         // No AppleScript fallback: a failure here must not bring that prompt back.
         do {
-            if SMAppService.mainApp.status != .enabled {
-                try SMAppService.mainApp.register()
+            if service.status == .enabled {
+                guard registeredBundlePath != bundlePath else {
+                    defaults.set(true, forKey: Self.loginItemRegisteredKey)
+                    return
+                }
+                try service.unregister()
+                replacingOldLocation = true
+            } else {
+                // A user-disabled login item stays disabled. A legacy registration
+                // has no saved path, so migrate it only while it remains enabled.
+                guard !previouslyRegistered else { return }
             }
-            UserDefaults.standard.set(true, forKey: key)
+
+            try service.register()
+            defaults.set(true, forKey: Self.loginItemRegisteredKey)
+            defaults.set(bundlePath, forKey: Self.loginItemBundlePathKey)
         } catch {
+            if replacingOldLocation {
+                defaults.removeObject(forKey: Self.loginItemRegisteredKey)
+                defaults.removeObject(forKey: Self.loginItemBundlePathKey)
+            }
             NSLog("CodeBurn: login item registration failed: \(error.localizedDescription)")
         }
     }
