@@ -202,7 +202,10 @@
 "Capacity Dock Settings…" = "Capacity Dock Settings…";
 "Refresh Now" = "Refresh Now";
 "Check for Updates" = "Check for Updates";
-"Agent Spendbar · Monthly budget · %@" = "Agent Spendbar · Monthly budget · %@";
+"Agent Spendbar · Codex live quota · Claude and Cursor monthly budgets · %@" = "Agent Spendbar · Codex live quota · Claude and Cursor monthly budgets · %@";
+"Codex live quota unavailable" = "Codex live quota unavailable";
+"Codex live quota: %@ of %@ used%@" = "Codex live quota: %@ of %@ used%@";
+"Codex %@ quota %@" = "Codex %@ quota %@";
 "About Agent Spendbar" = "About Agent Spendbar";
 "Quit Agent Spendbar" = "Quit Agent Spendbar";
 "Agent Spendbar Settings" = "Agent Spendbar Settings";

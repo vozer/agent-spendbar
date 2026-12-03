@@ -195,7 +195,10 @@
 "Capacity Dock Settings…" = "容量 Dock 設定…";
 "Refresh Now" = "立即重新整理";
 "Check for Updates" = "檢查更新";
-"Agent Spendbar · Monthly budget · %@" = "Agent Spendbar · 每月預算 · %@";
+"Agent Spendbar · Codex live quota · Claude and Cursor monthly budgets · %@" = "Agent Spendbar · Codex 即時配額 · Claude 與 Cursor 每月預算 · %@";
+"Codex live quota unavailable" = "Codex 即時配額無法使用";
+"Codex live quota: %@ of %@ used%@" = "Codex 即時配額：已使用 %@ / %@%@";
+"Codex %@ quota %@" = "Codex %@ 配額 %@";
 "About Agent Spendbar" = "關於 Agent Spendbar";
 "Quit Agent Spendbar" = "結束 Agent Spendbar";
 "Agent Spendbar Settings" = "Agent Spendbar 設定";

@@ -195,7 +195,10 @@
 "Capacity Dock Settings…" = "캐퍼시티 독 설정…";
 "Refresh Now" = "지금 새로고침";
 "Check for Updates" = "업데이트 확인";
-"Agent Spendbar · Monthly budget · %@" = "Agent Spendbar · 월간 예산 · %@";
+"Agent Spendbar · Codex live quota · Claude and Cursor monthly budgets · %@" = "Agent Spendbar · Codex 실시간 한도 · Claude 및 Cursor 월간 예산 · %@";
+"Codex live quota unavailable" = "Codex 실시간 한도를 사용할 수 없음";
+"Codex live quota: %@ of %@ used%@" = "Codex 실시간 한도: %@ / %@ 사용%@";
+"Codex %@ quota %@" = "Codex %@ 한도 %@";
 "About Agent Spendbar" = "Agent Spendbar 정보";
 "Quit Agent Spendbar" = "Agent Spendbar 종료";
 "Agent Spendbar Settings" = "Agent Spendbar 설정";

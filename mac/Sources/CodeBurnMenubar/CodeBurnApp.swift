@@ -17,6 +17,13 @@ private let popoverWidth: CGFloat = 320
 private let popoverHeight: CGFloat = 300
 private let menubarTitleFontSize: CGFloat = 13
 
+private struct MenubarIndicatorItem {
+    let id: String
+    let percentage: String
+    let accessibilityLabel: String
+    let tooltipSummary: String
+}
+
 enum SubscriptionRefreshBackoff {
     static let initialDelaySeconds: TimeInterval = TimeInterval(refreshIntervalSeconds)
     static let maxJitterSeconds: TimeInterval = 5
@@ -1379,7 +1386,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
         button.image = nil
         button.imagePosition = .noImage
 
-        let budgetItems = monthlyBudgetItems()
+        let budgetItems = menubarIndicatorItems()
         let font = NSFont.monospacedDigitSystemFont(ofSize: menubarTitleFontSize, weight: .regular)
         let textAttributes: [NSAttributedString.Key: Any] = [.font: font, .baselineOffset: -1.0]
         let title = NSMutableAttributedString()
@@ -1396,8 +1403,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
         button.attributedTitle = title
         let budgetLabel = budgetItems.map(\.accessibilityLabel).joined(separator: ", ")
         button.setAccessibilityLabel(budgetLabel)
-        let budgetSummary = budgetItems.map { "\($0.label) \($0.percentage)" }.joined(separator: " · ")
-        button.toolTip = L("Agent Spendbar · Monthly budget · %@", budgetSummary) + (cursorReadingStale ? " · Cursor * = stale" : "")
+        let budgetSummary = budgetItems.map(\.tooltipSummary).joined(separator: " · ")
+        button.toolTip = L("Agent Spendbar · Codex live quota · Claude and Cursor monthly budgets · %@", budgetSummary)
+            + (cursorReadingStale ? " · Cursor * = stale" : "")
 
         persistBadgeStatusFile()
     }
@@ -1513,6 +1521,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
             cursorStale: cursorReadingStale,
             useCursorEstimate: cursorUsesEstimate
         )
+    }
+
+    private func menubarIndicatorItems() -> [MenubarIndicatorItem] {
+        let quota = store.quotaSummary(for: .codex)
+        return monthlyBudgetItems().map { item in
+            guard item.id == "codex" else {
+                return MenubarIndicatorItem(
+                    id: item.id,
+                    percentage: item.percentage,
+                    accessibilityLabel: item.accessibilityLabel,
+                    tooltipSummary: "\(item.label) \(item.percentage)"
+                )
+            }
+
+            guard let quota, let window = quota.primary else {
+                let unavailable = L("Codex live quota unavailable")
+                return MenubarIndicatorItem(
+                    id: item.id,
+                    percentage: "—",
+                    accessibilityLabel: unavailable,
+                    tooltipSummary: unavailable
+                )
+            }
+
+            let stale = quota.connection != .connected || !window.isFresh()
+            let value = MenubarBudgetStatus.percentage(
+                used: window.percent * 100,
+                budget: 100,
+                estimated: false
+            )
+            let percentage = value + (stale && value != "—" ? "*" : "")
+            let staleSuffix = stale ? " · \(L("stale"))" : ""
+            return MenubarIndicatorItem(
+                id: item.id,
+                percentage: percentage,
+                accessibilityLabel: L(
+                    "Codex live quota: %@ of %@ used%@",
+                    value,
+                    window.label,
+                    staleSuffix
+                ),
+                tooltipSummary: L("Codex %@ quota %@", window.label, percentage)
+            )
+        }
     }
 
     private var lastWrittenBadgeGenerated: String?

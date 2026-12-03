@@ -195,7 +195,10 @@
 "Capacity Dock Settings…" = "容量ドック設定…";
 "Refresh Now" = "今すぐ更新";
 "Check for Updates" = "更新を確認";
-"Agent Spendbar · Monthly budget · %@" = "Agent Spendbar · 月間予算 · %@";
+"Agent Spendbar · Codex live quota · Claude and Cursor monthly budgets · %@" = "Agent Spendbar · Codexのライブクォータ · ClaudeとCursorの月間予算 · %@";
+"Codex live quota unavailable" = "Codexのライブクォータは利用できません";
+"Codex live quota: %@ of %@ used%@" = "Codexのライブクォータ：%@ / %@ 使用%@";
+"Codex %@ quota %@" = "Codex %@ クォータ %@";
 "About Agent Spendbar" = "Agent Spendbarについて";
 "Quit Agent Spendbar" = "Agent Spendbarを終了";
 "Agent Spendbar Settings" = "Agent Spendbar 設定";
