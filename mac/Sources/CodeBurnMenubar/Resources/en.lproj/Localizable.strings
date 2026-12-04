@@ -601,6 +601,7 @@
 /* MARK: Menubar second row (#1252) */
 "Quota remaining" = "Quota remaining";
 "Today's cost" = "Today's cost";
+"Cost" = "Cost";
 "Today's tokens" = "Today's tokens";
 "Active sessions" = "Active sessions";
 /* Row text. The amount, the token figure and the provider name are substituted

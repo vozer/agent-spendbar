@@ -1205,10 +1205,23 @@ program
   .option('--no-optimize', 'Skip optimize findings (menubar-json only, faster)')
   .option('--no-timeline', 'Skip the granular timeline (menubar-json only, faster)')
   .addOption(new Option('--claude-config-source <id>').hideHelp())
+  .addOption(new Option('--conversation-id <id>').hideHelp())
   .action(async (opts) => {
     assertFormat(opts.format, ['terminal', 'menubar-json', 'json'], 'status')
     assertScope(opts.scope, ['local', 'combined'], 'status')
     assertProvider(opts.provider, 'status')
+    if (opts.conversationId && opts.format !== 'menubar-json') {
+      process.stderr.write('error: --conversation-id requires --format menubar-json\n')
+      process.exit(1)
+    }
+    if (opts.conversationId && !/^[a-f0-9]{64}$/.test(opts.conversationId)) {
+      process.stderr.write('error: --conversation-id must be a valid conversation key\n')
+      process.exit(1)
+    }
+    if (opts.conversationId && opts.scope === 'combined') {
+      process.stderr.write('error: --conversation-id is only available with --scope local\n')
+      process.exit(1)
+    }
     if (opts.combinedDetails && (opts.format !== 'menubar-json' || opts.scope !== 'combined')) {
       process.stderr.write('error: --combined-details requires --format menubar-json --scope combined\n')
       process.exit(1)
@@ -1273,6 +1286,7 @@ program
         optimize: opts.optimize !== false,
         timeline: opts.timeline !== false,
         claudeConfigSourceId: opts.claudeConfigSource ?? null,
+        conversationId: opts.conversationId ?? null,
       }
       // The selector renders source labels/options derived from ordered Claude
       // roots, including idle sources. Config order can change those labels

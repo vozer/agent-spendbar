@@ -591,6 +591,7 @@
 /* MARK: Menubar second row (#1252) */
 "Quota remaining" = "剩餘配額";
 "Today's cost" = "今日花費";
+"Cost" = "費用";
 "Today's tokens" = "今日 Token";
 "Active sessions" = "活躍會話";
 /* 選單欄空間有限，這幾條要儘量短。金額、Token 數和服務商名稱都已在程式碼中格式化，

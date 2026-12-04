@@ -365,6 +365,7 @@ struct CurrentBlock: Codable, Sendable {
     let topProjects: [ProjectEntry]
     let modelEfficiency: [ModelEfficiencyEntry]
     let topSessions: [TopSessionEntry]
+    var conversations: [ConversationUsage] = []
     let retryTax: RetryTax
     let routingWaste: RoutingWaste
     let tools: [ToolEntry]
@@ -411,7 +412,7 @@ extension CurrentBlock {
         case label, cost, calls, sessions, sessionCountBasis, oneShotRate, inputTokens, outputTokens,
              cacheHitPercent, codexCredits, codexCreditsIncomplete, codexCreditsEstimated,
              topActivities, topModels, localModelSavings, providers, providerDetails, topProjects,
-             modelEfficiency, topSessions, retryTax, routingWaste,
+             modelEfficiency, topSessions, conversations, retryTax, routingWaste,
              tools, skills, subagents, mcpServers,
              workflow, topReworkedFiles, pullRequests, unpricedModels
     }
@@ -437,6 +438,7 @@ extension CurrentBlock {
         topProjects = try c.decodeIfPresent([ProjectEntry].self, forKey: .topProjects) ?? []
         modelEfficiency = try c.decodeIfPresent([ModelEfficiencyEntry].self, forKey: .modelEfficiency) ?? []
         topSessions = try c.decodeIfPresent([TopSessionEntry].self, forKey: .topSessions) ?? []
+        conversations = try c.decodeIfPresent([ConversationUsage].self, forKey: .conversations) ?? []
         retryTax = try c.decodeIfPresent(RetryTax.self, forKey: .retryTax) ?? RetryTax(totalUSD: 0, retries: 0, editTurns: 0, byModel: [])
         routingWaste = try c.decodeIfPresent(RoutingWaste.self, forKey: .routingWaste) ?? RoutingWaste(totalSavingsUSD: 0, baselineModel: "", baselineCostPerEdit: 0, byModel: [])
         tools = try c.decodeIfPresent([ToolEntry].self, forKey: .tools) ?? []
@@ -758,6 +760,19 @@ struct TopSessionEntry: Codable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case project, cost, savingsUSD, calls, date
     }
+}
+
+struct ConversationUsage: Codable, Hashable, Identifiable, Sendable {
+    let id: String
+    let title: String?
+    let provider: String
+    let date: String
+    let cost: Double
+    let calls: Int
+    let inputTokens: Int
+    let outputTokens: Int
+    let cacheReadTokens: Int
+    let cacheWriteTokens: Int
 }
 
 struct ToolEntry: Codable, Sendable {

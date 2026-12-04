@@ -18,7 +18,7 @@ struct MenuBarContent: View {
 
             Divider()
 
-            if showAgentTabs {
+            if store.selectedConversationId == nil && showAgentTabs {
                 AgentTabStrip()
                 Divider()
             }
@@ -26,41 +26,46 @@ struct MenuBarContent: View {
             ZStack {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 0) {
-                        QuotaAndBudgetPopover(items: usageItems, monthLabel: monthLabel)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Divider().opacity(0.5)
-                        HeroSection()
-                        if store.selectedPayloadMayBeIncomplete {
-                            Text(L("This total may be incomplete."))
-                                .font(.system(size: 11))
-                                .foregroundStyle(Color.secondary.opacity(0.75))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 14)
-                                .padding(.bottom, 6)
-                        }
-                        if store.selectedProvider == .cursor || store.selectedProvider == .cursorAgent,
-                           let sync = store.payload.cursorSync?.line() {
-                            CursorSyncLine(text: sync.text, warn: sync.warn)
-                        }
-                        Divider().opacity(0.5)
-                        PeriodSegmentedControl()
-                        ScopeSegmentedControl()
-                        Divider().opacity(0.5)
-                        if isFilteredEmpty {
-                            EmptyProviderState(provider: store.selectedProvider, periodLabel: store.selectionLabel)
+                        if store.selectedConversationId != nil {
+                            ConversationDetailView()
                         } else {
-                            HeatmapSection()
-                                .padding(.horizontal, 14)
-                                .padding(.top, 10)
-                                .padding(.bottom, 10)
-                                .zIndex(10)
+                            QuotaAndBudgetPopover(items: usageItems, monthLabel: monthLabel)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             Divider().opacity(0.5)
-                            ActivitySection()
+                            HeroSection()
+                            if store.selectedPayloadMayBeIncomplete {
+                                Text(L("This total may be incomplete."))
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(Color.secondary.opacity(0.75))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 14)
+                                    .padding(.bottom, 6)
+                            }
+                            if store.selectedProvider == .cursor || store.selectedProvider == .cursorAgent,
+                               let sync = store.payload.cursorSync?.line() {
+                                CursorSyncLine(text: sync.text, warn: sync.warn)
+                            }
                             Divider().opacity(0.5)
-                            ModelsSection()
-                            PullRequestsSection()
+                            PeriodSegmentedControl()
+                            ScopeSegmentedControl()
+                            ConversationFilterSection()
                             Divider().opacity(0.5)
-                            ToolingSection()
+                            if isFilteredEmpty {
+                                EmptyProviderState(provider: store.selectedProvider, periodLabel: store.selectionLabel)
+                            } else {
+                                HeatmapSection()
+                                    .padding(.horizontal, 14)
+                                    .padding(.top, 10)
+                                    .padding(.bottom, 10)
+                                    .zIndex(10)
+                                Divider().opacity(0.5)
+                                ActivitySection()
+                                Divider().opacity(0.5)
+                                ModelsSection()
+                                PullRequestsSection()
+                                Divider().opacity(0.5)
+                                ToolingSection()
+                            }
                         }
                     }
                 }

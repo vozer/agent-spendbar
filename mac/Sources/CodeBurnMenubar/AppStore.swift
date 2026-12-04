@@ -37,19 +37,22 @@ struct PayloadCacheKey: Hashable {
     let day: String?
     let days: Set<String>
     let claudeConfigSourceId: String?
+    let conversationId: String?
 
     init(scope: MenubarScope = .local,
          period: Period,
          provider: ProviderFilter,
          day: String? = nil,
          days: Set<String> = [],
-         claudeConfigSourceId: String? = nil) {
+         claudeConfigSourceId: String? = nil,
+         conversationId: String? = nil) {
         self.scope = scope
         self.period = period
         self.provider = provider
         self.day = days.count <= 1 ? (day ?? days.first) : nil
         self.days = days.count > 1 ? days : []
         self.claudeConfigSourceId = claudeConfigSourceId
+        self.conversationId = conversationId
     }
 
     var label: String {
@@ -72,6 +75,7 @@ final class AppStore {
     var selectedPeriod: Period = .today
     var selectedScope: MenubarScope = MenubarScope.savedMenubarScope()
     var selectedClaudeConfigSourceId: String?
+    var selectedConversationId: String?
     var selectedDays: Set<String> = []
     /// True while the status-item popover is on screen. The popover's hosting
     /// view is created once and lives forever, so repeat-forever animations
@@ -342,7 +346,8 @@ final class AppStore {
             provider: selectedProvider,
             day: selectedDay,
             days: selectedDays,
-            claudeConfigSourceId: selectedClaudeConfigSourceId
+            claudeConfigSourceId: selectedClaudeConfigSourceId,
+            conversationId: effectiveSelectedScope == .local ? selectedConversationId : nil
         )
     }
 
@@ -353,7 +358,8 @@ final class AppStore {
             provider: selectedProvider,
             day: selectedDay,
             days: selectedDays,
-            claudeConfigSourceId: selectedClaudeConfigSourceId
+            claudeConfigSourceId: selectedClaudeConfigSourceId,
+            conversationId: selectedConversationId
         )
     }
 
@@ -684,6 +690,7 @@ final class AppStore {
     /// Switch to a period. Cancels any in-flight switch and fetches provider-specific +
     /// all-provider data in parallel so tab strip costs stay in sync with the hero.
     func switchTo(period: Period) {
+        selectedConversationId = nil
         selectedPeriod = period
         selectedDays = []
         startInteractiveSelectionRefresh()
@@ -695,12 +702,14 @@ final class AppStore {
     }
 
     func switchTo(day: Date) {
+        selectedConversationId = nil
         let clamped = min(Calendar.current.startOfDay(for: day), Calendar.current.startOfDay(for: Date()))
         selectedDays = [Self.dayString(from: clamped)]
         startInteractiveSelectionRefresh()
     }
 
     func switchTo(days: Set<String>) {
+        selectedConversationId = nil
         selectedDays = days
         startInteractiveSelectionRefresh()
     }
@@ -733,6 +742,7 @@ final class AppStore {
     func setMenubarScope(_ scope: MenubarScope) {
         let shouldResetProvider = scope == .combined && selectedProvider != .all
         guard menubarScope != scope || selectedScope != scope || shouldResetProvider else { return }
+        if scope == .combined { selectedConversationId = nil }
         menubarScope = scope
         selectedScope = scope
         if shouldResetProvider {
@@ -754,6 +764,7 @@ final class AppStore {
     /// Existing content stays mounted while the background fetch runs, so a tab
     /// click never becomes a loading gate or resets unrelated in-flight work.
     func switchTo(provider: ProviderFilter) {
+        if selectedProvider != provider { selectedConversationId = nil }
         selectedProvider = provider
         // A Claude config scope only applies to All/Claude views; picking any
         // other provider tab clears it (the CLI rejects the contradictory combo).
@@ -765,6 +776,7 @@ final class AppStore {
 
     func switchTo(claudeConfigSourceId: String?) {
         guard selectedClaudeConfigSourceId != claudeConfigSourceId else { return }
+        selectedConversationId = nil
         selectedClaudeConfigSourceId = claudeConfigSourceId
         if claudeConfigSourceId != nil {
             selectedProvider = .all
@@ -776,6 +788,7 @@ final class AppStore {
     func switchTo(scope: MenubarScope) {
         let shouldResetProvider = scope == .combined && selectedProvider != .all
         guard selectedScope != scope || shouldResetProvider else { return }
+        if scope == .combined { selectedConversationId = nil }
         selectedScope = scope
         if shouldResetProvider {
             selectedProvider = .all
@@ -783,6 +796,12 @@ final class AppStore {
         if scope == .combined {
             selectedClaudeConfigSourceId = nil
         }
+        startInteractiveSelectionRefresh()
+    }
+
+    func selectConversation(_ id: String?) {
+        guard selectedConversationId != id else { return }
+        selectedConversationId = id
         startInteractiveSelectionRefresh()
     }
 
@@ -797,8 +816,25 @@ final class AppStore {
         let day = selectedDay
         let days = selectedDays
         let claudeConfigSourceId = selectedClaudeConfigSourceId
-        let key = PayloadCacheKey(scope: scope, period: period, provider: provider, day: day, days: days, claudeConfigSourceId: claudeConfigSourceId)
-        let localKey = PayloadCacheKey(scope: .local, period: period, provider: provider, day: day, days: days, claudeConfigSourceId: claudeConfigSourceId)
+        let conversationID = selectedConversationId
+        let key = PayloadCacheKey(
+            scope: scope,
+            period: period,
+            provider: provider,
+            day: day,
+            days: days,
+            claudeConfigSourceId: claudeConfigSourceId,
+            conversationId: scope == .local ? conversationID : nil
+        )
+        let localKey = PayloadCacheKey(
+            scope: .local,
+            period: period,
+            provider: provider,
+            day: day,
+            days: days,
+            claudeConfigSourceId: claudeConfigSourceId,
+            conversationId: conversationID
+        )
         let allKey = PayloadCacheKey(scope: .local, period: period, provider: .all, day: day, days: days, claudeConfigSourceId: claudeConfigSourceId)
         switchTask = Task { [weak self] in
             guard let self else { return }
@@ -1030,6 +1066,7 @@ final class AppStore {
     /// onto a fabricated zero.
     private func providerPayloadContradictsAll(_ payload: MenubarPayload, for key: PayloadCacheKey) -> Bool {
         guard key.scope == .local,
+              key.conversationId == nil,
               key.provider != .all else { return false }
 
         let allKey = PayloadCacheKey(
@@ -1085,8 +1122,11 @@ final class AppStore {
             includeOptimize: includeOptimize,
             scope: key.scope,
             claudeConfigSourceId: key.claudeConfigSourceId,
-            // Monthly budgets need the CLI version bundled with this app.
-            preferBundledResident: key == spendbarBudgetKey,
+            conversationId: key.conversationId,
+            // Local menu payloads need the bundled schema, including the
+            // conversation index and conversation-id filter. The installed
+            // CodeBurn CLI can be older than this app's matching CLI bundle.
+            preferBundledResident: key.scope == .local,
             qualityOfService: qualityOfService
         )
         // The all-provider slice is the evidence providerPayloadContradictsAll
@@ -1106,6 +1146,7 @@ final class AppStore {
             includeOptimize: includeOptimize,
             scope: key.scope,
             claudeConfigSourceId: key.claudeConfigSourceId,
+            conversationId: key.conversationId,
             bypassResident: true,
             qualityOfService: qualityOfService
         )

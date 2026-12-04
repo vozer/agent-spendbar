@@ -1,7 +1,8 @@
 import { homedir } from 'node:os'
+import { createHash } from 'node:crypto'
 import { CATEGORY_LABELS, type ProjectSummary, type SessionSummary, type TaskCategory, type DateRange } from './types.js'
 import { behavioralCallWeight } from './behavioral-weight.js'
-import { type PeriodData, type ProviderCost, type BreakdownArrays, type MenubarPayload, type ClaudeConfigSelector, type HydrationState, buildMenubarPayload } from './menubar-json.js'
+import { type PeriodData, type ProviderCost, type BreakdownArrays, type MenubarPayload, type ClaudeConfigSelector, type HydrationState, type ConversationUsage, buildMenubarPayload } from './menubar-json.js'
 import { type SessionCountBasis } from './session-count-label.js'
 import { parseAllSessions, filterProjectsByName, mergeProjectSplits, filterProjectsByDays, filterProjectsByClaudeConfigSource, filterProjectsByDateRange, isSessionHydrationComplete, makeProjectFilter, type ProjectFilterTarget, sessionHydrationSnapshot } from './parser.js'
 type ProjectFilter = (entry: ProjectFilterTarget) => boolean
@@ -297,6 +298,7 @@ export type AggregateOpts = {
   daysSelection?: { range: DateRange; label: string; days: Set<string> } | null
   optimize?: boolean
   claudeConfigSourceId?: string | null
+  conversationId?: string | null
   /// Build the granular per-bucket timeline (`history.timeline`). Defaults to
   /// true. The desktop app never renders it, so it passes `--no-timeline` to
   /// skip the buildGranularHistory pass on every menubar poll.
@@ -1103,6 +1105,73 @@ export function canonicalSessionCountKey(session: SessionSummary, projectPath?: 
   return `${inferSessionProvider(session)}\0${loc}\0${session.sessionId}`
 }
 
+function conversationId(session: SessionSummary, projectPath?: string): string {
+  // Codex stores subagent rollouts under their parent conversation's
+  // `session_id`. Their working directory can differ, so project-scoped
+  // identities would expose each subagent as a separate conversation.
+  const provider = inferSessionProvider(session)
+  const key = provider === 'codex'
+    ? `${provider}\0${session.sessionId}`
+    : canonicalSessionCountKey(session, projectPath)
+  return createHash('sha256').update(key).digest('hex')
+}
+
+function conversationIndex(projects: ProjectSummary[]): ConversationUsage[] {
+  const byId = new Map<string, ConversationUsage>()
+  for (const project of mergeProjectSplits(projects)) {
+    for (const session of project.sessions) {
+      const id = conversationId(session, project.projectPath)
+      const title = session.title?.trim()
+      const date = session.firstTimestamp?.split('T')[0] ?? ''
+      const existing = byId.get(id)
+      if (existing) {
+        existing.cost += session.totalCostUSD
+        existing.calls += session.apiCalls
+        existing.inputTokens += session.totalInputTokens
+        existing.outputTokens += sessionBillableOutputTokens(session)
+        existing.cacheReadTokens += session.totalCacheReadTokens
+        existing.cacheWriteTokens += session.totalCacheWriteTokens
+        if (date && (!existing.date || date < existing.date)) existing.date = date
+        if (!existing.title && title) existing.title = title
+      } else {
+        byId.set(id, {
+          id,
+          ...(title ? { title } : {}),
+          provider: inferSessionProvider(session),
+          date,
+          cost: session.totalCostUSD,
+          calls: session.apiCalls,
+          inputTokens: session.totalInputTokens,
+          outputTokens: sessionBillableOutputTokens(session),
+          cacheReadTokens: session.totalCacheReadTokens,
+          cacheWriteTokens: session.totalCacheWriteTokens,
+        })
+      }
+    }
+  }
+  return [...byId.values()]
+    .sort((a, b) => b.date.localeCompare(a.date) || (a.title ?? '').localeCompare(b.title ?? ''))
+}
+
+function projectsForConversation(projects: ProjectSummary[], selectedId: string): ProjectSummary[] {
+  return projects.flatMap(project => {
+    const sessions = project.sessions.filter(session => conversationId(session, project.projectPath) === selectedId)
+    if (sessions.length === 0) return []
+    const totalCostUSD = sessions.reduce((sum, session) => sum + session.totalCostUSD, 0)
+    return [{
+      ...project,
+      sessions,
+      totalCostUSD,
+      totalSavingsUSD: sessions.reduce((sum, session) => sum + session.totalSavingsUSD, 0),
+      totalEstimatedCostUSD: sessions.reduce((sum, session) => sum + (session.totalEstimatedCostUSD ?? 0), 0),
+      totalApiCalls: sessions.reduce((sum, session) => sum + session.apiCalls, 0),
+      totalProxiedCostUSD: project.totalCostUSD > 0
+        ? project.totalProxiedCostUSD * totalCostUSD / project.totalCostUSD
+        : 0,
+    }]
+  })
+}
+
 export function uniqueCanonicalSessionCount(
   sessions: Iterable<SessionSummary>,
   projectPath?: string,
@@ -1726,6 +1795,15 @@ export async function buildMenubarPayloadForRange(periodInfo: PeriodInfo, opts: 
     todayAllDays = durable.todayAllDays
     durablePeriodTotals = durable.periodTotals
   }
+  const conversations = conversationIndex(scanProjects)
+  if (opts.conversationId) {
+    scanProjects = projectsForConversation(scanProjects, opts.conversationId)
+    currentData = buildPeriodData(periodInfo.label, scanProjects)
+    cacheDaysForPeriod = null
+    sessionCountCacheDays = null
+    durablePeriodTotals = undefined
+  }
+  currentData.conversations = conversations
   claudeConfigs = claudeConfigs ?? await claudeConfigSelector(scanProjects, null)
 
   // Codex credits for the period. Reuses the models aggregation (billable output
@@ -1748,7 +1826,7 @@ export async function buildMenubarPayloadForRange(periodInfo: PeriodInfo, opts: 
   const allProviders = await getAllProviders()
   const displayNameByName = new Map(allProviders.map(p => [p.name, p.displayName]))
   const providers: ProviderCost[] = []
-  if (isClaudeConfigScoped) {
+  if (opts.conversationId || isClaudeConfigScoped) {
     const providerTotals: Record<string, ProviderSliceTotal> = {}
     for (const d of aggregateProjectsIntoDays(scanProjects)) {
       for (const [name, p] of Object.entries(d.providers)) addProviderSlice(providerTotals, name, p)
@@ -1756,7 +1834,7 @@ export async function buildMenubarPayloadForRange(periodInfo: PeriodInfo, opts: 
     for (const [name, total] of Object.entries(providerTotals)) {
       providers.push({ name, displayName: displayNameByName.get(name) ?? name, ...total })
     }
-    if (providers.length === 0 && claudeConfigs?.selectedId) {
+    if (providers.length === 0 && claudeConfigs?.selectedId && !opts.conversationId) {
       providers.push({ name: 'claude', displayName: displayNameByName.get('claude') ?? 'Claude', cost: 0, calls: 0, hasUsage: false })
     }
   } else if (isAllProviders) {
@@ -1851,7 +1929,11 @@ export async function buildMenubarPayloadForRange(periodInfo: PeriodInfo, opts: 
     : rawCacheDays
 
   let dailyHistory
-  if (isClaudeConfigScoped && claudeConfigs?.selectedId) {
+  if (opts.conversationId) {
+    const conversationDays = aggregateProjectsIntoDays(scanProjects)
+      .filter(day => day.date >= historyStartStr && day.date <= todayStr)
+    dailyHistory = dailyEntriesToHistory(conversationDays)
+  } else if (isClaudeConfigScoped && claudeConfigs?.selectedId) {
     const historyRange: DateRange = {
       start: new Date(now.getFullYear(), now.getMonth(), now.getDate() - BACKFILL_DAYS),
       end: now,
@@ -2098,10 +2180,10 @@ export async function buildMenubarPayloadForRange(periodInfo: PeriodInfo, opts: 
   // keep the last one they were given.
   if (durablePeriodTotals) payload.periodTotals = durablePeriodTotals
   if (isAllProviders) {
-    payload.streak = activityStreak(
-      [...getDaysInRange(cache, historyStartStr, yesterdayStr), ...(await getTodayAllDays()).filter(d => d.date === todayStr)],
-      now,
-    )
+    const streakDays = opts.conversationId
+      ? aggregateProjectsIntoDays(scanProjects).filter(day => day.date >= historyStartStr && day.date <= todayStr)
+      : [...getDaysInRange(cache, historyStartStr, yesterdayStr), ...(await getTodayAllDays()).filter(d => d.date === todayStr)]
+    payload.streak = activityStreak(streakDays, now)
   }
   // Plugin socket: add-only sections from loaded plugins (empty socket by
   // default, so the payload is byte-identical without plugins installed).

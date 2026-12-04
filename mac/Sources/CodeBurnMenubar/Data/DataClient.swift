@@ -62,6 +62,7 @@ struct DataClient {
                       includeOptimize: Bool,
                       scope: MenubarScope = .local,
                       claudeConfigSourceId: String? = nil,
+                      conversationId: String? = nil,
                       bypassResident: Bool = false,
                       preferBundledResident: Bool = false,
                       qualityOfService: QualityOfService = .userInitiated) async throws -> MenubarPayload {
@@ -77,7 +78,8 @@ struct DataClient {
             provider: provider,
             includeOptimize: includeOptimize,
             scope: scope,
-            claudeConfigSourceId: claudeConfigSourceId
+            claudeConfigSourceId: claudeConfigSourceId,
+            conversationId: conversationId
         )
         let result = try await runCLI(
             subcommand: subcommand,
@@ -109,7 +111,8 @@ struct DataClient {
                                  provider: ProviderFilter,
                                  includeOptimize: Bool,
                                  scope: MenubarScope = .local,
-                                 claudeConfigSourceId: String? = nil) -> [String] {
+                                 claudeConfigSourceId: String? = nil,
+                                 conversationId: String? = nil) -> [String] {
         let effectiveScope: MenubarScope = days.count > 1 ? .local : scope
         let effectiveProvider: ProviderFilter = effectiveScope == .combined ? .all : provider
         var subcommand = [
@@ -122,6 +125,9 @@ struct DataClient {
         }
         if effectiveScope == .local, let claudeConfigSourceId, !claudeConfigSourceId.isEmpty {
             subcommand.append(contentsOf: ["--claude-config-source", claudeConfigSourceId])
+        }
+        if effectiveScope == .local, let conversationId, !conversationId.isEmpty {
+            subcommand.append(contentsOf: ["--conversation-id", conversationId])
         }
         if days.count > 1 {
             subcommand.append(contentsOf: ["--days", days.sorted().joined(separator: ",")])

@@ -2,6 +2,20 @@
 /// alone (see folderNameOriginKey), not by git data.
 export type ProjectCheckout = { id: string; cost: number; matchedByFolderName?: boolean }
 
+export type ConversationUsage = {
+  id: string
+  title?: string
+  provider: string
+  date: string
+  /** Raw USD cost; the client converts it to the selected display currency. */
+  cost: number
+  calls: number
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+}
+
 /// Rollup of one time window (today / 7 days / 30 days / month / all) used as the canonical
 /// input to the menubar payload. Built inside the CLI and also consumed by the day-aggregator
 /// when hydrating per-day cache entries.
@@ -64,6 +78,7 @@ export type PeriodData = {
   /// `path` and `calls` are set by the durable builder; `checkouts` lists the
   /// clones and worktrees folded into a repository row, when there are several.
   projects?: Array<{ id?: string; name: string; path?: string; calls?: number; temporary?: boolean; checkouts?: ProjectCheckout[]; checkoutCount?: number; cost: number; savingsUSD: number; sessions: number; sessionCountBasis?: SessionCountBasis; sessionDetails?: Array<{ cost: number; savingsUSD: number; calls: number; inputTokens: number; outputTokens: number; date: string; models: Array<{ name: string; cost: number; savingsUSD: number }>; sessionId?: string; provider?: string }> }>
+  conversations?: ConversationUsage[]
   modelEfficiency?: Array<{ name: string; costPerEdit: number | null; oneShotRate: number | null }>
   topSessions?: Array<{ project: string; cost: number; savingsUSD: number; calls: number; date: string; sessionId?: string; provider?: string; projectKey?: string }>
   /// Workflow-intelligence rollups (issue: workflow intelligence). Optional so
@@ -440,6 +455,7 @@ export type MenubarPayload = {
         provider?: string
       }>
     }>
+    conversations?: ConversationUsage[]
     modelEfficiency: Array<{
       name: string
       costPerEdit: number | null
@@ -851,6 +867,7 @@ export function buildMenubarPayload(
       providers: buildProviders(providers),
       providerDetails: buildProviderDetails(providers),
       topProjects: buildTopProjects(current.projects ?? []),
+      ...(current.conversations ? { conversations: current.conversations } : {}),
       modelEfficiency: buildModelEfficiency(current.modelEfficiency ?? []),
       topSessions: buildTopSessions(current.topSessions ?? []),
       workflow: buildWorkflow(current.workflow),
