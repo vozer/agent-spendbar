@@ -96,7 +96,7 @@ struct ConversationDetailView: View {
                         Text(L("Models"))
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text(L("Cost"))
-                            .frame(width: 72, alignment: .trailing)
+                            .frame(width: 88, alignment: .trailing)
                         Text(L("Calls"))
                             .frame(width: 44, alignment: .trailing)
                     }
@@ -161,7 +161,7 @@ private struct ConversationModelCostRow: View {
                 .font(.system(size: 11))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-                .frame(width: 72, alignment: .trailing)
+                .frame(width: 88, alignment: .trailing)
 
             Text(calls.asThousandsSeparated())
                 .font(.system(size: 11))
@@ -174,7 +174,8 @@ private struct ConversationModelCostRow: View {
 
     private var formattedCost: String {
         guard let cost else { return "—" }
-        let amount = cost.asCompactCurrency()
+        let currency = CurrencyState.shared
+        let amount = String(format: "%@%.4f", currency.symbol, cost * currency.rate)
         return isEstimated ? "≈\(amount)" : amount
     }
 }
